@@ -1,6 +1,6 @@
 # terraform-aws-sg-realtime-compliance-guardrail
 
-![Terraform](https://img.shields.io/badge/Terraform-%3E%3D1.2-7B42BC?logo=terraform)
+![Terraform](https://img.shields.io/badge/Terraform-%3E%3D1.12-7B42BC?logo=terraform)
 ![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python)
 ![AWS Lambda](https://img.shields.io/badge/AWS-Lambda-FF9900?logo=amazon-aws)
 
@@ -69,7 +69,7 @@ Engineer or automation calls:
 | Compliance logic | AWS Lambda (Python 3.14) | Evaluates rules; revokes violations immediately |
 | Blocked port config | Lambda environment variable (`BLOCKED_PORTS`) | Configurable list set by Terraform — no code changes needed |
 | IAM | Least-privilege inline policy | Scoped to `ec2:RevokeSecurityGroupIngress` and `ec2:DescribeSecurityGroups` only |
-| Infrastructure-as-Code | Terraform ≥ 1.2 | All resources declared, version-controlled, and reproducible |
+| Infrastructure-as-Code | Terraform ≥ 1.12 | All resources declared, version-controlled, and reproducible |
 | Remote state | HCP Terraform Cloud | State locking and team collaboration |
 
 ### Default blocked ports
@@ -119,6 +119,7 @@ module "sg_compliance_guardrail" {
 ```bash
 git clone https://github.com/victorfengdj/terraform-aws-sg-realtime-compliance-guardrail.git
 cd terraform-aws-sg-realtime-compliance-guardrail
+# edit terraform.tf: set organization to your own HCP Terraform org
 terraform login        # authenticate with HCP Terraform (one-time)
 terraform init
 terraform plan
@@ -133,12 +134,19 @@ terraform apply
 
 | Requirement | Version / Detail |
 |---|---|
-| [Terraform CLI](https://developer.hashicorp.com/terraform/downloads) | ≥ 1.2 |
+| [Terraform CLI](https://developer.hashicorp.com/terraform/downloads) | ≥ 1.12 |
 | AWS provider | ~> 6.0 |
-| archive provider | ~> 2.0 |
-| [HCP Terraform account](https://app.terraform.io) | org `wgf`, workspace `terraform-aws-sg-realtime-compliance-guardrail` |
-| AWS credentials | configured in the HCP Terraform workspace as environment variables |
+| archive provider | ~> 2.7 |
 | CloudTrail enabled | Must be active in the target region — EventBridge cannot receive EC2 API call events without it |
+
+### Credentials & secrets handling
+
+This project stores no secrets in the repository, in Terraform state, or at runtime.
+
+| Layer | Mechanism | Detail |
+|---|---|---|
+| Remote state | HCP Terraform | org — edit `organization` in `terraform.tf` to your own HCP Terraform org; workspace — defaults to `terraform-aws-sg-realtime-compliance-guardrail` (project `aws`). State is stored remotely, encrypted at rest, with access restricted to the workspace |
+| Deployment credentials | HCP Terraform workspace environment variables, marked **Sensitive** | Write-only once saved — cannot be read back through the UI or API; never appear in the repository, plan output, or on a local machine. For production, [dynamic provider credentials](https://developer.hashicorp.com/terraform/cloud-docs/workspaces/dynamic-provider-credentials) (OIDC) are recommended — Terraform assumes a short-lived IAM role per run, so no static credentials are stored at all |
 
 ### Steps
 
@@ -147,16 +155,20 @@ terraform apply
 git clone https://github.com/victorfengdj/terraform-aws-sg-realtime-compliance-guardrail.git
 cd terraform-aws-sg-realtime-compliance-guardrail
 
-# 2. Authenticate with HCP Terraform (one-time setup)
+# 2. Point at your own HCP Terraform organization —
+#    edit terraform.tf and replace organization = "change-to-your-org"
+#    with your org name (adjust the workspace project/name if desired)
+
+# 3. Authenticate with HCP Terraform (one-time setup)
 terraform login
 
-# 3. Initialise — downloads providers and connects to the remote workspace
+# 4. Initialise — downloads providers and connects to the remote workspace
 terraform init
 
-# 4. Preview the changes
+# 5. Preview the changes
 terraform plan
 
-# 5. Apply
+# 6. Apply
 terraform apply
 ```
 
@@ -193,11 +205,3 @@ import {
 | `lambda_arn` | ARN of the compliance guardrail Lambda function |
 | `eventbridge_rule_arn` | ARN of the EventBridge rule that triggers the guardrail |
 | `lambda_role_arn` | ARN of the Lambda IAM execution role |
-
----
-
-## Related Projects
-
-- **[terraform-aws-wafacl-golden](https://github.com/victorfengdj/terraform-aws-wafacl-golden)** — Enterprise CloudFront WAF ACL baseline.
-- **[terraform-aws-auto-remediate-waf-loss](https://github.com/victorfengdj/terraform-aws-auto-remediate-waf-loss)** — Auto-remediation for CloudFront distributions that lose WAF protection.
-- **[terraform-aws-fm-global-waf-policy](https://github.com/victorfengdj/terraform-aws-fm-global-waf-policy)** — Org-wide WAF enforcement via AWS Firewall Manager.

@@ -1,6 +1,7 @@
 terraform {
   cloud {
-    organization = "wgf"
+    # Replace with your own HCP Terraform organization before `terraform init`.
+    organization = "change-to-your-org"
     workspaces {
       project = "aws"
       name    = "terraform-aws-sg-realtime-compliance-guardrail"
@@ -14,11 +15,11 @@ terraform {
     }
     archive = {
       source  = "hashicorp/archive"
-      version = "~> 2.0"
+      version = "~> 2.7"
     }
   }
 
-  required_version = ">= 1.2"
+  required_version = ">= 1.12"
 }
 
 provider "aws" {
